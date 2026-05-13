@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Final Content-Present Softhealer HTML Converter</title>
+  <style>
+    :root{--primary:#0a3161;--accent:#b31942;--bg:#f5f7fb;--card:#fff;--text:#172033;--muted:#6b7280;--border:#d8dee9;--soft:#eef3fb}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .app{max-width:1480px;margin:0 auto;padding:28px 18px 42px}.hero{background:linear-gradient(135deg,var(--primary),#123f79);color:#fff;padding:28px;border-radius:18px;margin-bottom:18px;box-shadow:0 14px 34px rgba(10,49,97,.18)}
+    .hero h1{margin:0 0 8px;font-size:30px;line-height:1.2}.hero p{margin:0;max-width:1000px;color:rgba(255,255,255,.88);line-height:1.6}code{background:rgba(10,49,97,.08);padding:2px 5px;border-radius:6px}
+    .settings{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:18px;display:grid;grid-template-columns:repeat(4,minmax(170px,1fr));gap:14px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+    .field label{display:block;font-size:13px;font-weight:700;color:var(--primary);margin-bottom:7px}.field input,.field select{width:100%;border:1px solid var(--border);border-radius:10px;padding:10px 12px;outline:none;font-size:14px;background:#fff}
+    .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}button{border:0;cursor:pointer;padding:12px 16px;border-radius:12px;font-weight:700;font-size:14px;transition:transform .15s ease,box-shadow .15s ease}button:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.12)}.btn-primary{background:var(--accent);color:#fff}.btn-secondary{background:var(--primary);color:#fff}.btn-light{background:#fff;color:var(--primary);border:1px solid var(--border)}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(15,23,42,.06);min-height:620px;display:flex;flex-direction:column}.panel-header{padding:15px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:center;background:#fafbfe}.panel-header h2{margin:0;font-size:16px;color:var(--primary)}.hint{color:var(--muted);font-size:12px}textarea{width:100%;min-height:700px;border:0;resize:vertical;padding:18px;outline:none;font-family:Consolas,Monaco,monospace;font-size:14px;line-height:1.55;color:#111827}.rules{margin-top:18px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;color:var(--muted);line-height:1.7;font-size:14px}.rules strong{color:var(--primary)}.badge{display:inline-block;background:var(--soft);color:var(--primary);padding:4px 8px;border-radius:999px;font-size:12px;font-weight:700}@media(max-width:1080px){.grid,.settings{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main class="app">
+  <section class="hero"><h1>Final Content-Present Softhealer HTML Converter</h1><p>Formats only the content that exists in your pasted blog or generated HTML. It does not invent Key Takeaways, Best for lines, Talk to Our Experts, or any missing section.</p></section>
+  <section class="settings">
+    <div class="field"><label for="mode">Input Type</label><select id="mode"><option value="auto" selected>Auto Detect</option><option value="text">Plain Text / Blog Doc</option><option value="html">Existing HTML Output</option></select></div>
+    <div class="field"><label for="numberMode">Number H3 Items</label><select id="numberMode"><option value="preserve" selected>Preserve/Add Where Section Is Numbered</option><option value="none">Never Add Numbers</option></select></div>
+    <div class="field"><label for="linkPhrase">Optional Internal Link Phrase</label><input id="linkPhrase" placeholder="ERP implementation" /></div>
+    <div class="field"><label for="linkUrl">Optional Internal Link URL</label><input id="linkUrl" placeholder="https://softhealer.com/..." /></div>
+  </section>
+  <div class="toolbar"><button class="btn-primary" onclick="convertBlog()">Convert to Refined HTML</button><button class="btn-secondary" onclick="copyOutput()">Copy HTML</button><button class="btn-light" onclick="downloadOutput()">Download HTML</button><button class="btn-light" onclick="clearAll()">Clear</button><span class="badge" id="statusBadge">Ready</span></div>
+  <section class="grid"><div class="panel"><div class="panel-header"><h2>Paste Blog Document or Generated HTML</h2><span class="hint">No missing sections will be added</span></div><textarea id="input" placeholder="Paste your blog text or generated HTML here..."></textarea></div><div class="panel"><div class="panel-header"><h2>Refined HTML Output</h2><span class="hint">Copy into your website/blog file</span></div><textarea id="output" readonly placeholder="Generated refined HTML will appear here..."></textarea></div></section>
+  <section class="rules"><strong>Rules:</strong> FAQ questions become numbered H3s; Softhealer child sections become H3s under the Softhealer parent; CTA placeholder text becomes the Softhealer CTA block only if CTA content exists; list-style content stays as lists only when it is present as a list; paragraphs are merged only inside known compact sections; CTA metadata lines are absorbed into the CTA block; no missing editorial sections are generated.</section>
+</main>
+<script>
+let linkApplied=false;
+const H2_KEEP = new Set(['Introduction','Key Takeaways','What Does Scaling Without Increasing Headcount Mean?','Why Hiring Alone Does Not Solve Enterprise Scaling Problems','The Core Principle: Scale the System Before Scaling the Team','10 Ways Enterprises Scale Without Increasing Headcount','Industries Where These Scaling Problems Show Up','The Implementation Process for Scaling Systems','What Enterprises Should Fix Before Adding More Staff','What to Look for in a Scaling Technology Partner','How Softhealer Helps Increase Output Without Increasing Headcount','Why Softhealer Helps Increase Output Without Increasing HeadCount','Conclusion','FAQs','FAQ','Talk to Our Experts']);
+const SOFT_CHILD = new Set(['What Softhealer Does','What Solutions Softhealer Provides','How Softhealer Helps Enterprises Scale']);
+const CTA_HEADINGS = new Set(['CTA','CTA Section','Call to Action']);
+const NUMBERED_SECTIONS = new Set(['Why Hiring Alone Does Not Solve Enterprise Scaling Problems','10 Ways Enterprises Scale Without Increasing Headcount','Industries Where These Scaling Problems Show Up','The Implementation Process for Scaling Systems','What to Look for in a Scaling Technology Partner','FAQs','FAQ']);
+const LIST_SECTIONS = new Set(['Key Takeaways','What Enterprises Should Fix Before Adding More Staff']);
+
+function convertBlog(){
+  linkApplied=false;
+  const raw=document.getElementById('input').value.trim();
+  if(!raw){alert('Please paste your blog document or generated HTML first.');return;}
+  const pref=document.getElementById('mode').value;
+  const isHtml=pref==='html'||(pref==='auto'&&/<\s*(div|h1|h2|h3|p|ul|li|section)\b/i.test(raw));
+  let blocks=isHtml?parseHtml(raw):parseText(raw);
+  blocks=normalizeBlocks(blocks);
+  blocks=removeMissingAdditions(blocks, raw);
+  blocks=fixHierarchy(blocks);
+  blocks=splitKnownMergedParagraphs(blocks);
+  blocks=mergeKnownParagraphs(blocks);
+  blocks=convertFixSectionToList(blocks);
+  blocks=numberKnownH3(blocks);
+  blocks=fixFaq(blocks);
+  blocks=convertCta(blocks);
+  blocks=absorbCtaMetaLines(blocks);
+  blocks=reorderCtaBeforeConclusion(blocks);
+  document.getElementById('output').value=render(blocks);
+  document.getElementById('statusBadge').textContent='Converted';
+}
+
+function parseHtml(raw){
+  const doc=new DOMParser().parseFromString(raw,'text/html');
+  const root=doc.querySelector('.sh_content_detail')||doc.body;
+  const blocks=[];
+  function walk(node){
+    if(node.nodeType!==1)return;
+    const tag=node.tagName.toLowerCase();
+    if(tag==='section'&&node.id==='sh_article_blog_call_to_action'){
+      const title=(node.querySelector('.sh_title_text')?.textContent||'').trim();
+      const button=(node.querySelector('.sh_call_to_action_btn_text')?.childNodes[0]?.textContent||node.querySelector('.sh_call_to_action_btn_text')?.textContent||'Contact Us').trim();
+      blocks.push({type:'cta',title,button}); return;
+    }
+    if(['h1','h2'].includes(tag)){blocks.push({type:'h2',text:clean(node.textContent)});return;}
+    if(tag==='h3'){blocks.push({type:'h3',text:clean(node.textContent)});return;}
+    if(tag==='p'){
+      const cls=node.getAttribute('class')||''; const text=clean(node.textContent); if(!text)return;
+      blocks.push({type:cls.includes('sh_text_about')?'about':'p',text});return;
+    }
+    if(tag==='ul'){
+      const items=[...node.querySelectorAll('li')].map(li=>clean(li.textContent)).filter(Boolean);
+      blocks.push({type:'ul',items});return;
+    }
+    [...node.children].forEach(walk);
+  }
+  [...root.children].forEach(walk);
+  return blocks;
+}
+
+function parseText(raw){
+  const lines=raw.replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const blocks=[];
+  for(let i=0;i<lines.length;i++){
+    let line=lines[i];
+    if(/^Note:\s*Please place the CTA here\.?$/i.test(line)){
+      const title=readValue(lines[i+1],'CTA'); const button=readValue(lines[i+2],'Button')||'Contact Us';
+      blocks.push({type:'cta',title,button}); i+=3; continue;
+    }
+    if(/^CTA\s*Section$/i.test(line)||/^CTA\s*:/i.test(line)){
+      const title=line.includes(':')?line.split(':').slice(1).join(':').trim():clean(lines[i+1]||'');
+      blocks.push({type:'cta',title,button:'Contact Us'}); if(!line.includes(':'))i++; continue;
+    }
+    if(isBullet(line)){
+      const items=[]; let j=i; while(j<lines.length&&isBullet(lines[j])){items.push(stripBullet(lines[j]));j++;}
+      blocks.push({type:'ul',items}); i=j-1; continue;
+    }
+    const prevH2=lastH2(blocks);
+    if(isMajorHeading(line,blocks)){blocks.push({type:'h2',text:line});continue;}
+    if(isSubHeading(line,lines[i+1],prevH2)){blocks.push({type:'h3',text:line});continue;}
+    blocks.push({type:'p',text:line});
+  }
+  return blocks;
+}
+
+function normalizeBlocks(blocks){
+  return blocks.map(b=>{
+    if(b.text)b.text=clean(b.text);
+    if(b.items)b.items=b.items.map(clean).filter(Boolean);
+    return b;
+  }).filter(b=>(b.text||b.title||b.items?.length));
+}
+
+function removeMissingAdditions(blocks, raw){
+  // Do not remove user-provided sections. This only strips sections that an older exact-output tool may have injected while absent from the raw input.
+  const lower=stripTags(raw).toLowerCase();
+  const injected=['key takeaways','talk to our experts'];
+  const out=[];
+  let skip=null;
+  for(const b of blocks){
+    if(b.type==='h2'&&injected.includes(b.text.toLowerCase())&&!lower.includes(b.text.toLowerCase())){skip=b.text.toLowerCase();continue;}
+    if(skip){ if(b.type==='h2'){skip=null; out.push(b);} continue; }
+    out.push(b);
+  }
+  return out;
+}
+
+function fixHierarchy(blocks){
+  const out=[]; let section='';
+  for(let idx=0; idx<blocks.length; idx++){
+    const b=blocks[idx];
+    if(b.type==='h2'){
+      let text=stripNum(b.text);
+      // A pasted blog document often includes the article title as the first H2.
+      // The Softhealer blog body format starts with an Introduction H2 instead.
+      // This does not add content; it only labels the existing opening paragraph group correctly.
+      if(out.length===0 && looksLikeArticleTitle(text)) text='Introduction';
+      if(SOFT_CHILD.has(text)){out.push({type:'h3',text:b.text});continue;}
+      section=text; out.push({type:'h2',text:normalizeHeadingText(text)}); continue;
+    }
+    if(b.type==='p'){
+      const text=stripNum(b.text);
+      if(section&&shouldPromoteToH3(text,section)){out.push({type:'h3',text:b.text});continue;}
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function looksLikeArticleTitle(text){
+  const t=clean(text);
+  if(!t || t==='Introduction') return false;
+  if(/^FAQs?$/i.test(t) || t==='Conclusion') return false;
+  // Treat only the very first high-level blog title as Introduction.
+  return /^(How|What|Why|Best|Complete Guide|The Complete Guide|Guide)\b/i.test(t) && t.split(/\s+/).length>=5;
+}
+
+function mergeKnownParagraphs(blocks){
+  const out=[]; let section=''; let sub='';
+  const mergeAllUnderH3Sections = new Set([
+    'Industries Where These Scaling Problems Show Up',
+    'The Implementation Process for Scaling Systems'
+  ]);
+  const mergeSoftChildParagraphs = new Set(['What Softhealer Does','What Solutions Softhealer Provides','How Softhealer Helps Enterprises Scale']);
+
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(b.type==='h2'){section=stripNum(b.text); sub=''; out.push(b); continue;}
+    if(b.type==='h3'){sub=stripNum(b.text); out.push(b); continue;}
+    if(b.type==='p'){
+      const group=[b.text]; let j=i+1;
+
+      if((mergeAllUnderH3Sections.has(section) && sub) || mergeSoftChildParagraphs.has(sub)){
+        while(j<blocks.length && blocks[j].type==='p'){
+          group.push(blocks[j].text); j++;
+        }
+        out.push({type:'p',text:group.join(' ')}); i=j-1; continue;
+      }
+
+      while(j<blocks.length && blocks[j].type==='p' && canMerge(section, group, blocks[j].text)){
+        group.push(blocks[j].text); j++;
+      }
+      out.push({type:'p',text:group.join(' ')}); i=j-1; continue;
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+
+function canMerge(section,group,next){
+  const current=group.join(' ');
+  if(!section) return false;
+
+  if(section==='Introduction'){
+    // Preserve short opening paragraphs; only combine the final thesis with the systems sentence.
+    return /^How enterprises scale without increasing headcount/i.test(current) && /^(ERP|CRM|POS|Automation|AI)\b/i.test(next);
+  }
+
+  if(section==='What Does Scaling Without Increasing Headcount Mean?'){
+    if(/^Scaling without increasing headcount refers/i.test(current) && /^It does not mean/i.test(next)) return true;
+    if(/^The goal is not to replace people/i.test(current) && /^The goal is to let people/i.test(next)) return true;
+    if(/^This usually results/i.test(current) && /^The business grows/i.test(next)) return true;
+    return false;
+  }
+
+  if(section==='The Core Principle: Scale the System Before Scaling the Team'){
+    if(/^Before hiring/i.test(current) && /^Can the current system handle more work/i.test(next)) return true;
+    if(/^This question shifts/i.test(current) && (/^First/i.test(next) || /^Then look/i.test(next))) return true;
+    if(/^This question shifts/i.test(current) && current.includes('First') && /^Then look/i.test(next)) return true;
+    if(/^Then look at delays/i.test(current) && /^These are system signals/i.test(next)) return true;
+    return false;
+  }
+
+  const twoParaSolutionSections = new Set([
+    'How ERP Helps Enterprises Scale Without Increasing Headcount',
+    'How CRM Helps Sales and Service Teams Handle More Work',
+    'How POS Systems Help Retail and Multi-Location Enterprises Scale',
+    'How Automation Removes Repetitive Work From Daily Operations',
+    'How AI Helps Enterprises Make Faster Operational Decisions',
+    'Why Legacy Systems Limit Enterprise Growth',
+    'How Custom Modules Extend Existing Systems Without Full Replacement'
+  ]);
+  if(twoParaSolutionSections.has(section)){
+    const count = group.length;
+    // First two paragraphs describe problem/effect; second two describe solution/result.
+    return count===1;
+  }
+
+  if(section==='Conclusion'){
+    if(/^Enterprises reach/i.test(current) && /^Better systems/i.test(next)) return true;
+    return false;
+  }
+
+  return false;
+}
+
+function splitKnownMergedParagraphs(blocks){
+  const out=[];
+  for(const b of blocks){
+    if(b.type==='p'){
+      const t=b.text;
+      if(/This is where the operating model needs attention\.\s+How enterprises scale without increasing headcount/i.test(t)){
+        const parts=t.split(/(?=How enterprises scale without increasing headcount)/i);
+        out.push({type:'p',text:clean(parts[0])});
+        if(parts[1]) out.push({type:'p',text:clean(parts[1])});
+        continue;
+      }
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function convertFixSectionToList(blocks){
+  const out=[]; let section='';
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(b.type==='h2') section=stripNum(b.text);
+    if(section==='What Enterprises Should Fix Before Adding More Staff'){
+      if(b.type==='h3'){
+        const items=[]; let j=i;
+        while(j<blocks.length){
+          if(blocks[j].type==='h3' && blocks[j+1]?.type==='p'){
+            const label=removeLeadingNumber(blocks[j].text);
+            const desc=blocks[j+1].text;
+            items.push(`${label}. ${lowerFirst(desc)}`);
+            j+=2;
+            continue;
+          }
+          break;
+        }
+        if(items.length>=2){ out.push({type:'ul',items}); i=j-1; continue; }
+      }
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function lowerFirst(s){
+  s=String(s||'').trim();
+  if(!s) return s;
+  return s.charAt(0).toLowerCase()+s.slice(1);
+}
+
+
+function numberKnownH3(blocks){
+  if(document.getElementById('numberMode').value==='none')return blocks.map(b=>({...b,text:b.text?removeLeadingNumber(b.text):b.text}));
+  const counters={}; let section='';
+  return blocks.map(b=>{
+    if(b.type==='h2'){section=stripNum(b.text); counters[section]=0; return b;}
+    if(b.type==='h3'&&NUMBERED_SECTIONS.has(section)){
+      counters[section]=(counters[section]||0)+1;
+      const text=removeLeadingNumber(b.text);
+      return {type:'h3',text:`${counters[section]}. ${toTitleForNumbered(text)}`};
+    }
+    return b;
+  });
+}
+
+function fixFaq(blocks){
+  const out=[]; let inFaq=false; let n=0;
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(b.type==='h2'&&/^FAQs?$/i.test(b.text)){inFaq=true;n=0;out.push({type:'h2',text:'FAQs'});continue;}
+    if(inFaq&&b.type==='h2'){ n++; out.push({type:'h3',text:`${n}. ${removeLeadingNumber(b.text)}`}); continue; }
+    if(inFaq&&b.type==='p'&&/\?$/.test(b.text)&&blocks[i+1]?.type==='p'){ n++; out.push({type:'h3',text:`${n}. ${removeLeadingNumber(b.text)}`}); continue; }
+    if(inFaq&&b.type==='h3'){ n++; out.push({type:'h3',text:`${n}. ${removeLeadingNumber(b.text)}`}); continue; }
+    out.push(b);
+  }
+  return out;
+}
+
+function convertCta(blocks){
+  const out=[];
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(b.type==='h3'&&CTA_HEADINGS.has(stripNum(b.text))){
+      const p=blocks[i+1]?.type==='p'?blocks[i+1].text:''; if(p){out.push({type:'cta',title:p,button:detectButton(p)}); i++; continue;}
+    }
+    if(b.type==='h2'&&CTA_HEADINGS.has(stripNum(b.text))){
+      const p=blocks[i+1]?.type==='p'?blocks[i+1].text:''; if(p){out.push({type:'cta',title:p,button:detectButton(p)}); i++; continue;}
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function absorbCtaMetaLines(blocks){
+  const out=[];
+  for(const b of blocks){
+    if(b.type==='p'){
+      const buttonMatch=b.text.match(/^Button\s*:\s*(.+)$/i);
+      if(buttonMatch){
+        for(let i=out.length-1;i>=0;i--){
+          if(out[i].type==='cta'){out[i].button=buttonMatch[1].trim();break;}
+          if(out[i].type==='h2'||out[i].type==='h3')break;
+        }
+        continue;
+      }
+      const ctaMatch=b.text.match(/^CTA\s*:\s*(.+)$/i);
+      if(ctaMatch){out.push({type:'cta',title:ctaMatch[1].trim(),button:'Contact Us'});continue;}
+      const linkMatch=b.text.match(/^Link\s*:\s*(.+)$/i);
+      if(linkMatch) continue;
+    }
+    out.push(b);
+  }
+  return out;
+}
+
+function reorderCtaBeforeConclusion(blocks){
+  const ctaIndex=blocks.findIndex(b=>b.type==='cta');
+  const conclusionIndex=blocks.findIndex(b=>b.type==='h2' && stripNum(b.text)==='Conclusion');
+  if(ctaIndex<0 || conclusionIndex<0 || ctaIndex<conclusionIndex) return blocks;
+  const faqIndex=blocks.findIndex((b,i)=>i>conclusionIndex && b.type==='h2' && /^FAQs?$/i.test(b.text));
+  // Move CTA before Conclusion only for the common blog-body pattern where CTA was pasted after conclusion and before FAQ.
+  if(faqIndex>0 && ctaIndex<faqIndex){
+    const copy=blocks.slice();
+    const [cta]=copy.splice(ctaIndex,1);
+    const newConclusionIndex=copy.findIndex(b=>b.type==='h2' && stripNum(b.text)==='Conclusion');
+    copy.splice(newConclusionIndex,0,cta);
+    return copy;
+  }
+  return blocks;
+}
+
+function render(blocks){
+  const out=['<div class="sh_content_detail">'];
+  blocks.forEach((b,idx)=>{
+    if(b.type==='h2'){blank(out); out.push(`    <h2 class="sh_heading_text">${esc(b.text)}</h2>`);}
+    else if(b.type==='h3'){blank(out); out.push(`    <h3 class="sh_heading_text">${esc(b.text)}</h3>`);}
+    else if(b.type==='p'){out.push('    <p class="sh_text">'); out.push(`        ${applyLink(esc(b.text),b.text)}`); out.push('    </p>');}
+    else if(b.type==='about'){out.push(`    <p class="sh_text_about">${esc(b.text)}</p>`);}
+    else if(b.type==='ul'){blank(out); out.push('    <ul>'); b.items.forEach(it=>out.push(`        <li class="sh_text_about">${esc(it)}</li>`)); out.push('    </ul>');}
+    else if(b.type==='cta'){blank(out); out.push(renderCta(b));}
+  });
+  out.push('\n</div>');
+  return out.join('\n').replace(/<div class="sh_content_detail">\n\n/,'<div class="sh_content_detail">\n');
+}
+
+function blank(out){ if(out.length>1 && out[out.length-1] !== '') out.push(''); }
+function renderCta(b){ const title=esc(b.title||''); const button=esc(b.button||'Contact Us'); return `    <section id="sh_article_blog_call_to_action" class="sh_article_blog_call_to_action aos-init aos-animate">\n        <div class="container">\n            <div class="sh_call_action_box">\n                <div class="sh_call_action_inner">\n                    <h2 class="sh_title_text">${title}</h2>\n                </div>\n                <div class="sh_call_action_button">\n                    <a id="sh_create_ticket_from_solution_pages" target="_self" class="btn rippler rippler-default sh_call_to_action_btn">\n                        <span class="prim_text sh_call_to_action_btn_text">${button}\n                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-chevrons-right" viewBox="0 0 24 24" stroke-width="1" stroke="#2c3e50" fill="none" stroke-linecap="round" stroke-linejoin="round">\n                                <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>\n                                <polyline points="7 7 12 12 7 17"></polyline>\n                                <polyline points="13 7 18 12 13 17"></polyline>\n                            </svg>\n                        </span>\n                    </a>\n                </div>\n            </div>\n        </div>\n    </section>`; }
+
+function isMajorHeading(line,blocks){const t=clean(line); if(!t||/[.!]$/.test(t)||t.length>105)return false; if(H2_KEEP.has(t)||H2_KEEP.has(stripNum(t)))return true; if(blocks.length===0)return true; return /^(What|Why|How|The|Industries|Conclusion|FAQs?|Talk to|[0-9]+ Ways)\b/.test(t)&&getTitleRatio(t)>.45;}
+function isSubHeading(line,next,section){const t=clean(line); if(!t||/[.!?]$/.test(t)||t.length>95)return false; if(/^\d+[.)]\s+/.test(t))return true; if(SOFT_CHILD.has(t))return true; return !!next&&/[.!?]$/.test(next)&&getTitleRatio(t)>.35&&t.split(/\s+/).length<=9;}
+function shouldPromoteToH3(text,section){ if(SOFT_CHILD.has(text))return true; const h3Sections=['Why Hiring Alone Does Not Solve Enterprise Scaling Problems','Industries Where These Scaling Problems Show Up','The Implementation Process for Scaling Systems','What Enterprises Should Fix Before Adding More Staff','What to Look for in a Scaling Technology Partner']; return h3Sections.includes(section)&&text.length<95&&!/[.!?]$/.test(text);}
+function isBullet(line){return /^[-•*]\s+/.test(line)||/^\d+[.)]\s+/.test(line)&&line.length<130;} function stripBullet(line){return line.replace(/^[-•*]\s+/,'').replace(/^\d+[.)]\s+/,'').trim();}
+function readValue(line,prefix){if(!line)return'';const m=line.match(new RegExp('^'+prefix+'\\s*:\\s*(.*)$','i'));return m?m[1].trim():'';}
+function lastH2(blocks){for(let i=blocks.length-1;i>=0;i--)if(blocks[i].type==='h2')return stripNum(blocks[i].text);return'';}
+function clean(s){return String(s||'').replace(/\s+/g,' ').trim();}
+function stripNum(s){return removeLeadingNumber(s).trim();}
+function removeLeadingNumber(s){return String(s||'').replace(/^\s*\d+[.)]\s*/,'').trim();}
+function normalizeHeadingText(s){ if(s==='FAQ') return 'FAQs'; if(s==='Why Softhealer Helps Increase Output Without Increasing HeadCount') return 'Why Softhealer Helps Increase Output Without Increasing Headcount'; return s;}
+function toTitleForNumbered(s){
+  const text=String(s||'').trim();
+  // Preserve already styled headings such as E-commerce and Multi-channel.
+  if(/[A-Z]/.test(text.slice(1))) return text;
+  return text.replace(/\b\w+/g,(w)=>/^(and|or|the|a|an|to|for|in|of|with)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1));
+}
+function getTitleRatio(t){const words=t.replace(/[()&]/g,' ').split(/\s+/).filter(Boolean);if(!words.length)return 0;return words.filter(w=>/^[A-Z0-9]/.test(w)).length/words.length;}
+function detectButton(t){return /contact/i.test(t)?'Contact Us':'Upgrade Your System';}
+function stripTags(html){return String(html).replace(/<[^>]+>/g,' ');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}
+function escAttr(s){return esc(s).replace(/`/g,'&#096;');}
+function applyLink(escaped,original){const phrase=document.getElementById('linkPhrase').value.trim();const url=document.getElementById('linkUrl').value.trim();if(!phrase||!url||linkApplied)return escaped;if(!original.toLowerCase().includes(phrase.toLowerCase()))return escaped;linkApplied=true;return escaped.replace(new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),`<a href="${escAttr(url)}" target="_blank">$&</a>`);}
+async function copyOutput(){const out=document.getElementById('output').value;if(!out.trim()){alert('Please convert first.');return;}await navigator.clipboard.writeText(out);document.getElementById('statusBadge').textContent='Copied';}
+function downloadOutput(){const out=document.getElementById('output').value;if(!out.trim()){alert('Please convert first.');return;}const blob=new Blob([out],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='softhealer-blog-output.html';a.click();URL.revokeObjectURL(a.href);}
+function clearAll(){document.getElementById('input').value='';document.getElementById('output').value='';document.getElementById('statusBadge').textContent='Ready';}
+</script>
+</body>
+</html>
